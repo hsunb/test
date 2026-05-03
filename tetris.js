@@ -31,6 +31,8 @@ const boardCanvas = document.getElementById('board');
 const boardCtx = boardCanvas.getContext('2d');
 const nextCanvas = document.getElementById('next');
 const nextCtx = nextCanvas.getContext('2d');
+const holdCanvas = document.getElementById('hold');
+const holdCtx = holdCanvas.getContext('2d');
 
 const scoreEl = document.getElementById('score');
 const levelEl = document.getElementById('level');
@@ -42,7 +44,7 @@ const overlayTitle = document.getElementById('overlayTitle');
 const overlayMsg = document.getElementById('overlayMsg');
 const overlayBtn = document.getElementById('overlayBtn');
 
-let board, piece, nextPiece;
+let board, piece, nextPiece, holdPiece, canHold;
 let score, level, lines;
 let gameRunning, gamePaused;
 let dropInterval, lastTime, dropCounter;
@@ -72,6 +74,16 @@ function rotate(shape) {
   for (let r = 0; r < n; r++)
     for (let c = 0; c < m; c++)
       result[c][n - 1 - r] = shape[r][c];
+  return result;
+}
+
+function rotateCounterCW(shape) {
+  const n = shape.length;
+  const m = shape[0].length;
+  const result = Array.from({ length: m }, () => Array(n).fill(0));
+  for (let r = 0; r < n; r++)
+    for (let c = 0; c < m; c++)
+      result[m - 1 - c][r] = shape[r][c];
   return result;
 }
 
@@ -183,13 +195,45 @@ function drawNext() {
         drawBlock(nextCtx, ox + c, oy + r, COLORS[nextPiece.type]);
 }
 
+function drawHold() {
+  holdCtx.fillStyle = '#0f3460';
+  holdCtx.fillRect(0, 0, holdCanvas.width, holdCanvas.height);
+  if (!holdPiece) return;
+  const shape = SHAPES[holdPiece.type];
+  const ox = Math.floor((4 - shape[0].length) / 2);
+  const oy = Math.floor((4 - shape.length) / 2);
+  const alpha = canHold ? 1 : 0.4;
+  for (let r = 0; r < shape.length; r++)
+    for (let c = 0; c < shape[r].length; c++)
+      if (shape[r][c])
+        drawBlock(holdCtx, ox + c, oy + r, COLORS[holdPiece.type], alpha);
+}
+
 function spawnPiece() {
   piece = nextPiece || randomPiece();
   nextPiece = randomPiece();
+  canHold = true;
   drawNext();
   if (collides(piece, board)) {
     gameOver();
   }
+}
+
+function holdCurrentPiece() {
+  if (!canHold) return;
+  canHold = false;
+  if (!holdPiece) {
+    holdPiece = { type: piece.type };
+    piece = nextPiece;
+    nextPiece = randomPiece();
+    drawNext();
+  } else {
+    const prevType = holdPiece.type;
+    holdPiece = { type: piece.type };
+    piece = createPiece(prevType);
+  }
+  drawHold();
+  if (collides(piece, board)) gameOver();
 }
 
 function drop() {
@@ -220,10 +264,9 @@ function moveRight() {
   if (collides(piece, board)) piece.x--;
 }
 
-function rotatePiece() {
-  const rotated = rotate(piece.shape);
+function applyRotation(newShape) {
   const prev = piece.shape;
-  piece.shape = rotated;
+  piece.shape = newShape;
   if (collides(piece, board)) {
     piece.x--;
     if (collides(piece, board)) {
@@ -235,6 +278,9 @@ function rotatePiece() {
     }
   }
 }
+
+function rotateRight() { applyRotation(rotate(piece.shape)); }
+function rotateLeft()  { applyRotation(rotateCounterCW(piece.shape)); }
 
 function gameLoop(time = 0) {
   const delta = time - lastTime;
@@ -251,6 +297,7 @@ function gameLoop(time = 0) {
 function startGame() {
   board = createBoard();
   score = 0; level = 1; lines = 0;
+  holdPiece = null; canHold = true;
   dropInterval = 1000; dropCounter = 0; lastTime = 0;
   gameRunning = true; gamePaused = false;
   scoreEl.textContent = 0;
@@ -261,6 +308,7 @@ function startGame() {
   overlay.classList.add('hidden');
   nextPiece = randomPiece();
   spawnPiece();
+  drawHold();
   if (animId) cancelAnimationFrame(animId);
   animId = requestAnimationFrame(gameLoop);
 }
@@ -295,8 +343,10 @@ document.addEventListener('keydown', e => {
     case 'ArrowLeft':  e.preventDefault(); moveLeft(); break;
     case 'ArrowRight': e.preventDefault(); moveRight(); break;
     case 'ArrowDown':  e.preventDefault(); drop(); break;
-    case 'ArrowUp':    e.preventDefault(); rotatePiece(); break;
-    case 'KeyC':       e.preventDefault(); rotatePiece(); break;
+    case 'ArrowUp':    e.preventDefault(); rotateRight(); break;
+    case 'KeyX':       e.preventDefault(); rotateRight(); break;
+    case 'KeyZ':       e.preventDefault(); rotateLeft(); break;
+    case 'KeyC':       e.preventDefault(); holdCurrentPiece(); break;
     case 'Space':      e.preventDefault(); hardDrop(); break;
     case 'KeyP':       togglePause(); break;
   }
@@ -308,3 +358,4 @@ overlayBtn.addEventListener('click', startGame);
 
 drawBoard();
 drawNext();
+drawHold();
