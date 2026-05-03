@@ -296,6 +296,7 @@ document.addEventListener('keydown', e => {
     case 'ArrowRight': e.preventDefault(); moveRight(); break;
     case 'ArrowDown':  e.preventDefault(); drop(); break;
     case 'ArrowUp':    e.preventDefault(); rotatePiece(); break;
+    case 'KeyC':       e.preventDefault(); rotatePiece(); break;
     case 'Space':      e.preventDefault(); hardDrop(); break;
     case 'KeyP':       togglePause(); break;
   }
