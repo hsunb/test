@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>테트리스</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>테트리스</h1>
+    <div class="game-area">
+      <canvas id="board" width="300" height="600"></canvas>
+      <div class="side-panel">
+        <div class="panel-section">
+          <h3>다음 블록</h3>
+          <canvas id="next" width="120" height="120"></canvas>
+        </div>
+        <div class="panel-section">
+          <h3>점수</h3>
+          <div id="score">0</div>
+        </div>
+        <div class="panel-section">
+          <h3>레벨</h3>
+          <div id="level">1</div>
+        </div>
+        <div class="panel-section">
+          <h3>라인</h3>
+          <div id="lines">0</div>
+        </div>
+        <div class="controls">
+          <button id="startBtn">시작</button>
+          <button id="pauseBtn" disabled>일시정지</button>
+        </div>
+        <div class="key-guide">
+          <h3>조작키</h3>
+          <p>← → 이동</p>
+          <p>↑ 회전</p>
+          <p>↓ 빠르게</p>
+          <p>Space 즉시 낙하</p>
+          <p>P 일시정지</p>
+        </div>
+      </div>
+    </div>
+    <div id="overlay" class="overlay">
+      <div class="overlay-content">
+        <h2 id="overlayTitle">테트리스</h2>
+        <p id="overlayMsg">시작 버튼을 눌러주세요</p>
+        <button id="overlayBtn">시작</button>
+      </div>
+    </div>
+  </div>
+  <script src="tetris.js"></script>
+</body>
+</html>
