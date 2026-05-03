@@ -4,14 +4,25 @@ const BLOCK = 30;
 
 const COLORS = [
   null,
-  '#00f0f0', // I - 청록
-  '#0000f0', // J - 파랑
-  '#f0a000', // L - 주황
-  '#f0f000', // O - 노랑
-  '#00f000', // S - 초록
-  '#a000f0', // T - 보라
-  '#f00000', // Z - 빨강
+  '#5BC8F5', // I - 물 (꼬부기)
+  '#3B76DB', // J - 파랑 (라프라스)
+  '#F5713B', // L - 불 (파이리)
+  '#F5D130', // O - 전기 (피카츄)
+  '#5EBF6A', // S - 풀 (이상해씨)
+  '#9B5BF5', // T - 고스트 (팬텀)
+  '#F54444', // Z - 불꽃 (리자몽)
 ];
+
+// 각 블록 타입에 매핑된 포켓몬 (1~7)
+// 꼬부기(7), 라프라스(131), 파이리(4), 피카츄(25), 이상해씨(1), 팬텀(94), 리자몽(6)
+const POKEMON_IDS = [null, 7, 131, 4, 25, 1, 94, 6];
+const sprites = new Array(8).fill(null);
+POKEMON_IDS.forEach((id, i) => {
+  if (!id) return;
+  const img = new Image();
+  img.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+  sprites[i] = img;
+});
 
 const SHAPES = [
   null,
@@ -132,23 +143,52 @@ function ghostY() {
   return gy;
 }
 
-function drawBlock(ctx, x, y, color, alpha = 1) {
+function drawBlock(ctx, x, y, color, alpha = 1, type = 0) {
   ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
   ctx.fillRect(x * BLOCK + 1, y * BLOCK + 1, BLOCK - 2, BLOCK - 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.15)';
-  ctx.fillRect(x * BLOCK + 1, y * BLOCK + 1, BLOCK - 2, 4);
-  ctx.fillStyle = 'rgba(0,0,0,0.2)';
-  ctx.fillRect(x * BLOCK + 1, y * BLOCK + BLOCK - 5, BLOCK - 2, 4);
+  const sp = type > 0 ? sprites[type] : null;
+  if (sp && sp.complete && sp.naturalWidth > 0) {
+    ctx.drawImage(sp, x * BLOCK + 1, y * BLOCK + 1, BLOCK - 2, BLOCK - 2);
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.fillRect(x * BLOCK + 1, y * BLOCK + 1, BLOCK - 2, 4);
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.fillRect(x * BLOCK + 1, y * BLOCK + BLOCK - 5, BLOCK - 2, 4);
+  }
+  // 테두리
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x * BLOCK + 1, y * BLOCK + 1, BLOCK - 2, BLOCK - 2);
   ctx.globalAlpha = 1;
 }
 
 function drawBoard() {
-  boardCtx.fillStyle = '#0f3460';
-  boardCtx.fillRect(0, 0, boardCanvas.width, boardCanvas.height);
+  // 배틀 배경 - 하늘
+  const skyGrad = boardCtx.createLinearGradient(0, 0, 0, boardCanvas.height * 0.62);
+  skyGrad.addColorStop(0, '#06060f');
+  skyGrad.addColorStop(0.5, '#0d1a3a');
+  skyGrad.addColorStop(1, '#162b55');
+  boardCtx.fillStyle = skyGrad;
+  boardCtx.fillRect(0, 0, boardCanvas.width, boardCanvas.height * 0.62);
 
-  // grid lines
-  boardCtx.strokeStyle = 'rgba(255,255,255,0.03)';
+  // 배틀 배경 - 땅
+  const groundGrad = boardCtx.createLinearGradient(0, boardCanvas.height * 0.62, 0, boardCanvas.height);
+  groundGrad.addColorStop(0, '#1a4a20');
+  groundGrad.addColorStop(1, '#0a2010');
+  boardCtx.fillStyle = groundGrad;
+  boardCtx.fillRect(0, boardCanvas.height * 0.62, boardCanvas.width, boardCanvas.height * 0.38);
+
+  // 지평선 라인
+  boardCtx.strokeStyle = 'rgba(255,203,5,0.15)';
+  boardCtx.lineWidth = 2;
+  boardCtx.beginPath();
+  boardCtx.moveTo(0, boardCanvas.height * 0.62);
+  boardCtx.lineTo(boardCanvas.width, boardCanvas.height * 0.62);
+  boardCtx.stroke();
+
+  // 그리드
+  boardCtx.strokeStyle = 'rgba(255,255,255,0.04)';
   boardCtx.lineWidth = 1;
   for (let r = 0; r < ROWS; r++) {
     boardCtx.beginPath();
@@ -166,24 +206,24 @@ function drawBoard() {
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++)
       if (board[r][c])
-        drawBlock(boardCtx, c, r, COLORS[board[r][c]]);
+        drawBlock(boardCtx, c, r, COLORS[board[r][c]], 1, board[r][c]);
 
   if (piece) {
     const gy = ghostY();
     for (let r = 0; r < piece.shape.length; r++)
       for (let c = 0; c < piece.shape[r].length; c++)
         if (piece.shape[r][c])
-          drawBlock(boardCtx, piece.x + c, gy + r, COLORS[piece.type], 0.25);
+          drawBlock(boardCtx, piece.x + c, gy + r, COLORS[piece.type], 0.22);
 
     for (let r = 0; r < piece.shape.length; r++)
       for (let c = 0; c < piece.shape[r].length; c++)
         if (piece.shape[r][c])
-          drawBlock(boardCtx, piece.x + c, piece.y + r, COLORS[piece.type]);
+          drawBlock(boardCtx, piece.x + c, piece.y + r, COLORS[piece.type], 1, piece.type);
   }
 }
 
 function drawNext() {
-  nextCtx.fillStyle = '#0f3460';
+  nextCtx.fillStyle = '#0a1020';
   nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
   if (!nextPiece) return;
   const shape = nextPiece.shape;
@@ -192,11 +232,11 @@ function drawNext() {
   for (let r = 0; r < shape.length; r++)
     for (let c = 0; c < shape[r].length; c++)
       if (shape[r][c])
-        drawBlock(nextCtx, ox + c, oy + r, COLORS[nextPiece.type]);
+        drawBlock(nextCtx, ox + c, oy + r, COLORS[nextPiece.type], 1, nextPiece.type);
 }
 
 function drawHold() {
-  holdCtx.fillStyle = '#0f3460';
+  holdCtx.fillStyle = '#0a1020';
   holdCtx.fillRect(0, 0, holdCanvas.width, holdCanvas.height);
   if (!holdPiece) return;
   const shape = SHAPES[holdPiece.type];
@@ -206,7 +246,7 @@ function drawHold() {
   for (let r = 0; r < shape.length; r++)
     for (let c = 0; c < shape[r].length; c++)
       if (shape[r][c])
-        drawBlock(holdCtx, ox + c, oy + r, COLORS[holdPiece.type], alpha);
+        drawBlock(holdCtx, ox + c, oy + r, COLORS[holdPiece.type], alpha, holdPiece.type);
 }
 
 function spawnPiece() {
